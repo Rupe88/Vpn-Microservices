@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Build / IDE
+dist/
+build/
+*.exe
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Prisma
+services/api/prisma/*.db
+services/api/prisma/*.db-journal
+
+# Go
+services/vpn/bin/
+*.test
+coverage.out
+
+# sqlc generated (optional - some prefer to commit)
+# services/vpn/internal/db/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*

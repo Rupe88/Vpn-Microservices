@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vpn-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vpn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vpn_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-vpn_db}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vpn -d vpn_db -h localhost || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    container_name: vpn-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vpn}:${POSTGRES_PASSWORD:-vpn_secret}@postgres:5432/${POSTGRES_DB:-vpn_db}
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-vpn-jwt-secret-change-in-production}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-onboarding@resend.dev}
+      VPN_SERVICE_URL: http://vpn:8080
+    ports:
+      - "${API_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  vpn:
+    build:
+      context: .
+      dockerfile: services/vpn/Dockerfile
+    container_name: vpn-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vpn}:${POSTGRES_PASSWORD:-vpn_secret}@postgres:5432/${POSTGRES_DB:-vpn_db}?sslmode=disable
+      VPN_PORT: 8080
+    ports:
+      - "${VPN_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
